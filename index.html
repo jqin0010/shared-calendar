@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Shared Calendar</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:'DM Sans',sans-serif;background:#f5f5f3;min-height:100vh;display:flex;align-items:flex-start;justify-content:center;padding:24px 16px}
+    #cal{font-family:'DM Sans',sans-serif;background:#fff;border-radius:16px;overflow:hidden;border:1px solid #e5e5e0;width:100%;max-width:860px;box-shadow:0 4px 24px rgba(0,0,0,0.06)}
+    .header{padding:16px 20px;border-bottom:1px solid #e5e5e0;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+    .header-left{display:flex;align-items:center;gap:10px;flex:1;min-width:0}
+    .logo-mark{width:32px;height:32px;border-radius:8px;background:#0a0a0a;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+    .name-wrap{flex:1;min-width:0}
+    .cal-name-display{font-family:'DM Mono',monospace;font-size:13px;font-weight:500;color:#0a0a0a;letter-spacing:.02em;cursor:pointer;display:flex;align-items:center;gap:6px}
+    .cal-name-display:hover .edit-icon{opacity:1}
+    .edit-icon{opacity:0;transition:opacity .15s;flex-shrink:0}
+    .cal-name-input{font-family:'DM Mono',monospace;font-size:13px;font-weight:500;color:#0a0a0a;letter-spacing:.02em;background:none;border:none;border-bottom:1px solid #0a0a0a;outline:none;width:100%;padding:0 0 2px}
+    .cal-id{font-family:'DM Mono',monospace;font-size:10px;color:#999;margin-top:2px;letter-spacing:.04em}
+    .header-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+    .month-display{font-family:'DM Mono',monospace;font-size:12px;font-weight:500;color:#0a0a0a;letter-spacing:.05em;min-width:110px;text-align:center}
+    .nav{width:28px;height:28px;border-radius:6px;border:1px solid #e0e0da;background:none;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#888;transition:all .15s}
+    .nav:hover{background:#f5f5f3;color:#0a0a0a}
+    .new-btn{display:flex;align-items:center;gap:5px;font-family:'DM Mono',monospace;font-size:10px;font-weight:500;letter-spacing:.04em;background:#0a0a0a;color:#fff;border:none;border-radius:6px;padding:6px 12px;cursor:pointer;transition:opacity .15s;white-space:nowrap}
+    .new-btn:hover{opacity:.75}
+    .copy-btn{display:flex;align-items:center;gap:5px;font-family:'DM Mono',monospace;font-size:10px;font-weight:500;letter-spacing:.04em;background:none;color:#888;border:1px solid #e0e0da;border-radius:6px;padding:6px 12px;cursor:pointer;transition:all .15s;white-space:nowrap}
+    .copy-btn:hover{background:#f5f5f3;color:#0a0a0a}
+    .copy-btn.copied{border-color:#1D9E75;color:#1D9E75}
+    .status{font-family:'DM Mono',monospace;font-size:10px;padding:2px 8px;border-radius:99px;transition:all .3s}
+    .status.ok{background:#D1F0E8;color:#065F46}
+    .status.err{background:#FFD6E0;color:#9F1239}
+    .status.loading{background:#FEF3C7;color:#78350F}
+    .day-row{display:grid;grid-template-columns:repeat(7,1fr);border-bottom:1px solid #e5e5e0;padding:0 4px}
+    .day-name{text-align:center;font-family:'DM Mono',monospace;font-size:10px;font-weight:500;color:#bbb;padding:7px 0;letter-spacing:.08em}
+    .grid{display:grid;grid-template-columns:repeat(7,1fr);padding:4px}
+    .cell{border-radius:8px;min-height:74px;padding:6px;cursor:pointer;transition:background .12s;margin:1px}
+    .cell:hover{background:#f9f9f7}
+    .cell.other-month{opacity:.25}
+    .date-num{font-family:'DM Mono',monospace;font-size:11px;font-weight:500;color:#aaa;width:20px;height:20px;display:flex;align-items:center;justify-content:center;border-radius:50%;margin-bottom:3px}
+    .cell.today .date-num{background:#0a0a0a;color:#fff}
+    .event-pill{font-family:'DM Sans',sans-serif;font-size:10px;font-weight:500;padding:2px 6px;border-radius:4px;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .more-label{font-family:'DM Mono',monospace;font-size:9px;color:#bbb;letter-spacing:.04em}
+    .legend{display:flex;flex-wrap:wrap;gap:6px;padding:10px 20px;border-top:1px solid #e5e5e0;background:#fafaf8;min-height:38px;align-items:center}
+    .legend-chip{display:flex;align-items:center;gap:5px;font-family:'DM Mono',monospace;font-size:10px;color:#888;background:#fff;border:1px solid #e5e5e0;border-radius:99px;padding:3px 10px 3px 6px}
+    .legend-dot{width:7px;height:7px;border-radius:50%}
+    .empty-leg{font-family:'DM Mono',monospace;font-size:10px;color:#bbb;letter-spacing:.04em}
+    .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,0.4);display:flex;align-items:center;justify-content:center;z-index:100}
+    .modal{background:#fff;border-radius:12px;padding:20px;width:290px;border:1px solid #e5e5e0;box-shadow:0 8px 32px rgba(0,0,0,0.12)}
+    .modal-title{font-family:'DM Mono',monospace;font-size:12px;font-weight:500;color:#0a0a0a;letter-spacing:.04em;margin-bottom:12px}
+    .ev-list{max-height:140px;overflow-y:auto;margin-bottom:10px}
+    .ev-row{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #f0f0ec}
+    .ev-row:last-child{border-bottom:none}
+    .ev-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+    .ev-info{flex:1}
+    .ev-title{font-size:13px;color:#0a0a0a}
+    .ev-who{font-family:'DM Mono',monospace;font-size:10px;color:#888;margin-top:1px}
+    .ev-del{background:none;border:none;cursor:pointer;font-size:12px;color:#ccc;padding:3px 6px;border-radius:4px}
+    .ev-del:hover{background:#f5f5f3;color:#0a0a0a}
+    .form-sep{border-top:1px solid #f0f0ec;padding-top:12px}
+    .field{margin-bottom:8px}
+    .field label{font-family:'DM Mono',monospace;font-size:10px;color:#999;display:block;margin-bottom:4px;letter-spacing:.05em;text-transform:uppercase}
+    .field input{width:100%;border:1px solid #e0e0da;border-radius:6px;padding:7px 10px;font-size:13px;font-family:'DM Sans',sans-serif;background:#fafaf8;color:#0a0a0a;outline:none;transition:border .15s}
+    .field input:focus{border-color:#0a0a0a}
+    .btn-row{display:flex;gap:8px;margin-top:12px}
+    .btn-add{flex:1;background:#0a0a0a;color:#fff;border:none;border-radius:6px;padding:8px;font-size:11px;font-family:'DM Mono',monospace;font-weight:500;cursor:pointer;letter-spacing:.04em;transition:opacity .15s}
+    .btn-add:hover{opacity:.75}
+    .btn-close{background:none;border:1px solid #e0e0da;border-radius:6px;padding:8px 14px;font-size:11px;font-family:'DM Mono',monospace;color:#888;cursor:pointer}
+    .btn-close:hover{background:#f5f5f3}
+    .no-events{font-family:'DM Mono',monospace;font-size:10px;color:#bbb;letter-spacing:.03em;padding:4px 0}
+    .confirm-modal{background:#fff;border-radius:12px;padding:20px;width:270px;border:1px solid #e5e5e0;text-align:center;box-shadow:0 8px 32px rgba(0,0,0,0.12)}
+    .confirm-title{font-family:'DM Mono',monospace;font-size:12px;font-weight:500;color:#0a0a0a;letter-spacing:.04em;margin-bottom:8px}
+    .confirm-desc{font-size:13px;color:#888;margin-bottom:14px;line-height:1.5}
+    .confirm-id{font-family:'DM Mono',monospace;font-size:11px;color:#0a0a0a;background:#f5f5f3;border:1px solid #e5e5e0;border-radius:6px;padding:8px 12px;margin-bottom:14px;word-break:break-all;letter-spacing:.02em;text-align:left}
+  </style>
+</head>
+<body>
+<div id="cal">
+  <div class="header">
+    <div class="header-left">
+      <div class="logo-mark">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+          <rect x="2" y="4" width="12" height="10" rx="2" stroke="#fff" stroke-width="1.2"/>
+          <line x1="2" y1="7" x2="14" y2="7" stroke="#fff" stroke-width="1.2"/>
+          <line x1="5" y1="2" x2="5" y2="5" stroke="#fff" stroke-width="1.2" stroke-linecap="round"/>
+          <line x1="11" y1="2" x2="11" y2="5" stroke="#fff" stroke-width="1.2" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div class="name-wrap">
+        <div id="name-display" class="cal-name-display" onclick="startEditName()">
+          <span id="name-text">SHARED.CAL</span>
+          <svg class="edit-icon" width="11" height="11" viewBox="0 0 11 11" fill="none"><path d="M7.5 1.5L9.5 3.5L3.5 9.5H1.5V7.5L7.5 1.5Z" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <input id="name-input" class="cal-name-input" style="display:none" onblur="finishEditName()" onkeydown="if(event.key==='Enter')finishEditName()"/>
+        <div class="cal-id" id="cal-id-label">LOADING...</div>
+      </div>
+    </div>
+    <div class="header-right">
+      <span class="status loading" id="status">CONNECTING...</span>
+      <button class="copy-btn" id="copy-btn" onclick="copyLink()">
+        <svg width="11" height="11" viewBox="0 0 11 11" fill="none"><rect x="3.5" y="3.5" width="6" height="6" rx="1.2" stroke="currentColor" stroke-width="1.1"/><path d="M2.5 7.5H2A1.5 1.5 0 0 1 .5 6V2A1.5 1.5 0 0 1 2 .5h4A1.5 1.5 0 0 1 7.5 2v.5" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/></svg>
+        COPY LINK
+      </button>
+      <button class="new-btn" onclick="confirmNewCal()">
+        <svg width="10" height="10" viewBox="0 0 10 10" fill="none"><line x1="5" y1="1" x2="5" y2="9" stroke="white" stroke-width="1.4" stroke-linecap="round"/><line x1="1" y1="5" x2="9" y2="5" stroke="white" stroke-width="1.4" stroke-linecap="round"/></svg>
+        NEW CALENDAR
+      </button>
+      <button class="nav" onclick="changeMonth(-1)">
+        <svg width="10" height="10" viewBox="0 0 10 10" fill="none"><path d="M6 2L3 5L6 8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <span class="month-display" id="month-label"></span>
+      <button class="nav" onclick="changeMonth(1)">
+        <svg width="10" height="10" viewBox="0 0 10 10" fill="none"><path d="M4 2L7 5L4 8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+  </div>
+  <div class="day-row" id="day-row"></div>
+  <div class="grid" id="grid"><div style="padding:24px;text-align:center;font-family:'DM Mono',monospace;font-size:10px;color:#bbb;letter-spacing:.04em">LOADING...</div></div>
+  <div class="legend" id="legend"></div>
+</div>
+<div class="modal-bg" id="modal" style="display:none"></div>
+
+<script>
+const SUPA_URL='https://szvbtwujixcwnuohjdui.supabase.co';
+const SUPA_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InN6dmJ0d3VqaXhjd251b2hqZHVpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzYzOTY3NDEsImV4cCI6MjA5MTk3Mjc0MX0.7I6_zo93uZLtgEUhZQm9Wb5PPfw7J-EcPsrIK-9XuAc';
+const PASTELS=[{bg:'#E8D5F5',text:'#6B21A8'},{bg:'#D1F0E8',text:'#065F46'},{bg:'#FFE4CC',text:'#92400E'},{bg:'#D4EAFF',text:'#1E40AF'},{bg:'#FFD6E0',text:'#9F1239'},{bg:'#FEF3C7',text:'#78350F'},{bg:'#D1FAE5',text:'#064E3B'},{bg:'#E0E7FF',text:'#3730A3'}];
+const DAYS=['SUN','MON','TUE','WED','THU','FRI','SAT'];
+const MONTHS=['JANUARY','FEBRUARY','MARCH','APRIL','MAY','JUNE','JULY','AUGUST','SEPTEMBER','OCTOBER','NOVEMBER','DECEMBER'];
+let events=[],now=new Date(),vy=now.getFullYear(),vm=now.getMonth(),calId='',calName='SHARED.CAL';
+function pastelFor(n){let h=0;for(let c of n)h=(h*31+c.charCodeAt(0))&0xffffffff;return PASTELS[Math.abs(h)%PASTELS.length]}
+function genId(){const c='abcdefghijklmnopqrstuvwxyz0123456789';return Array.from({length:8},()=>c[Math.floor(Math.random()*c.length)]).join('')}
+function getIdFromUrl(){try{return new URLSearchParams(window.location.search).get('cal')||''}catch(e){return''}}
+function buildShareUrl(id){try{const u=new URL(window.location.href);u.searchParams.set('cal',id);return u.toString()}catch(e){return window.location.href+'?cal='+id}}
+function setStatus(t,cls){const s=document.getElementById('status');s.textContent=t;s.className='status '+cls}
+async function sb(path,opts={}){
+  const res=await fetch(SUPA_URL+'/rest/v1/'+path,{headers:{'apikey':SUPA_KEY,'Authorization':'Bearer '+SUPA_KEY,'Content-Type':'application/json','Prefer':'return=representation',...(opts.headers||{})},...opts});
+  if(!res.ok){const e=await res.text();throw new Error(e)}
+  const txt=await res.text();return txt?JSON.parse(txt):null;
+}
+async function loadCalendar(){
+  calId=getIdFromUrl();
+  if(!calId){calId=genId();try{const u=new URL(window.location.href);u.searchParams.set('cal',calId);window.history.replaceState({},'',u.toString())}catch(e){}}
+  document.getElementById('cal-id-label').textContent='ID: '+calId.toUpperCase();
+  setStatus('CONNECTING...','loading');
+  try{
+    const cals=await sb('calendars?id=eq.'+calId+'&select=id,name');
+    if(!cals||cals.length===0){await sb('calendars',{method:'POST',body:JSON.stringify({id:calId,name:calName})})}
+    else{calName=cals[0].name||'SHARED.CAL'}
+    document.getElementById('name-text').textContent=calName;
+    const data=await sb('events?calendar_id=eq.'+calId+'&order=created_at.asc&select=id,date,person,title,time');
+    events=data||[];
+    setStatus('LIVE','ok');render();
+  }catch(e){setStatus('ERROR','err');render();}
+}
+function changeMonth(d){vm+=d;if(vm>11){vm=0;vy++}if(vm<0){vm=11;vy--}render()}
+function render(){
+  document.getElementById('month-label').textContent=MONTHS[vm].slice(0,3)+' '+vy;
+  document.getElementById('day-row').innerHTML=DAYS.map(d=>`<div class="day-name">${d}</div>`).join('');
+  const grid=document.getElementById('grid');grid.innerHTML='';
+  const first=new Date(vy,vm,1).getDay(),dim=new Date(vy,vm+1,0).getDate(),dip=new Date(vy,vm,0).getDate();
+  const cells=[];
+  for(let i=0;i<first;i++)cells.push({day:dip-first+1+i,cur:false});
+  for(let i=1;i<=dim;i++)cells.push({day:i,cur:true});
+  while(cells.length%7!==0)cells.push({day:cells.length-first-dim+1,cur:false});
+  cells.forEach(({day,cur})=>{
+    const ds=cur?`${vy}-${String(vm+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`:null;
+    const evs=ds?events.filter(e=>e.date===ds):[];
+    const isToday=cur&&day===now.getDate()&&vm===now.getMonth()&&vy===now.getFullYear();
+    const cell=document.createElement('div');
+    cell.className='cell'+(cur?'':' other-month')+(isToday?' today':'');
+    cell.onclick=()=>cur&&openDay(ds,day);
+    let html=`<div class="date-num">${day}</div>`;
+    evs.slice(0,3).forEach(ev=>{const p=pastelFor(ev.person);html+=`<div class="event-pill" style="background:${p.bg};color:${p.text}">${ev.title}</div>`;});
+    if(evs.length>3)html+=`<div class="more-label">+${evs.length-3} MORE</div>`;
+    cell.innerHTML=html;grid.appendChild(cell);
+  });
+  renderLegend();
+}
+function renderLegend(){
+  const people=[...new Set(events.map(e=>e.person))];
+  const leg=document.getElementById('legend');
+  if(!people.length){leg.innerHTML='<span class="empty-leg">NO EVENTS YET — CLICK ANY DAY TO ADD</span>';return;}
+  leg.innerHTML=people.map(p=>{const c=pastelFor(p);return`<div class="legend-chip"><div class="legend-dot" style="background:${c.text}"></div>${p.toUpperCase()}</div>`;}).join('');
+}
+function openDay(ds,day){
+  const evs=events.filter(e=>e.date===ds);
+  const label=MONTHS[vm].slice(0,3)+' '+day+', '+vy;
+  const modal=document.getElementById('modal');
+  const evList=evs.length?evs.map(ev=>`<div class="ev-row"><div class="ev-dot" style="background:${pastelFor(ev.person).text}"></div><div class="ev-info"><div class="ev-title">${ev.title}</div><div class="ev-who">${ev.person.toUpperCase()}${ev.time?' · '+ev.time:''}</div></div><button class="ev-del" onclick="deleteEvent('${ev.id}')">&#x2715;</button></div>`).join(''):'<div class="no-events">NO EVENTS</div>';
+  modal.style.display='flex';
+  modal.innerHTML=`<div class="modal"><div class="modal-title">${label}</div><div class="ev-list">${evList}</div><div class="form-sep"><div class="field"><label>Name</label><input id="fp" placeholder="Your name"/></div><div class="field"><label>Event</label><input id="ft" placeholder="e.g. Gym, Dinner, Free"/></div><div class="field"><label>Time (optional)</label><input id="fti" placeholder="e.g. 6pm–8pm"/></div></div><div class="btn-row"><button class="btn-close" onclick="closeModal()">CLOSE</button><button class="btn-add" onclick="addEvent('${ds}')">+ ADD</button></div></div>`;
+}
+async function addEvent(ds){
+  const p=document.getElementById('fp').value.trim(),t=document.getElementById('ft').value.trim(),ti=document.getElementById('fti').value.trim();
+  if(!p||!t){if(!p)document.getElementById('fp').focus();else document.getElementById('ft').focus();return;}
+  setStatus('SAVING...','loading');
+  try{const ev=await sb('events',{method:'POST',body:JSON.stringify({calendar_id:calId,date:ds,person:p,title:t,time:ti||null})});if(ev&&ev[0])events.push(ev[0]);setStatus('LIVE','ok');closeModal();render();openDay(ds,parseInt(ds.split('-')[2]));}
+  catch(e){setStatus('ERROR','err');}
+}
+async function deleteEvent(id){
+  const ev=events.find(e=>e.id===id);if(!ev)return;
+  const ds=ev.date,day=parseInt(ev.date.split('-')[2]);
+  setStatus('SAVING...','loading');
+  try{await sb('events?id=eq.'+id,{method:'DELETE'});events=events.filter(e=>e.id!==id);setStatus('LIVE','ok');closeModal();render();openDay(ds,day);}
+  catch(e){setStatus('ERROR','err');}
+}
+function startEditName(){const disp=document.getElementById('name-display'),inp=document.getElementById('name-input');inp.value=calName;disp.style.display='none';inp.style.display='block';inp.focus();inp.select();}
+async function finishEditName(){const inp=document.getElementById('name-input'),disp=document.getElementById('name-display');const val=inp.value.trim().toUpperCase();calName=val||'SHARED.CAL';document.getElementById('name-text').textContent=calName;inp.style.display='none';disp.style.display='flex';try{await sb('calendars?id=eq.'+calId,{method:'PATCH',body:JSON.stringify({name:calName})})}catch(e){}}
+function closeModal(){document.getElementById('modal').style.display='none'}
+document.getElementById('modal').addEventListener('click',function(e){if(e.target===this)closeModal()});
+function copyLink(){
+  const url=buildShareUrl(calId);
+  try{navigator.clipboard.writeText(url).then(()=>{const btn=document.getElementById('copy-btn');btn.classList.add('copied');btn.innerHTML=`<svg width="11" height="11" viewBox="0 0 11 11" fill="none"><path d="M1.5 5.5L4 8L9.5 2.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg> COPIED!`;setTimeout(()=>{btn.classList.remove('copied');btn.innerHTML=`<svg width="11" height="11" viewBox="0 0 11 11" fill="none"><rect x="3.5" y="3.5" width="6" height="6" rx="1.2" stroke="currentColor" stroke-width="1.1"/><path d="M2.5 7.5H2A1.5 1.5 0 0 1 .5 6V2A1.5 1.5 0 0 1 2 .5h4A1.5 1.5 0 0 1 7.5 2v.5" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/></svg> COPY LINK`;},2000);});}
+  catch(e){const modal=document.getElementById('modal');modal.style.display='flex';modal.innerHTML=`<div class="confirm-modal"><div class="confirm-title">SHARE THIS LINK</div><div class="confirm-id">${url}</div><div class="btn-row"><button class="btn-add" onclick="closeModal()">DONE</button></div></div>`;}
+}
+function confirmNewCal(){
+  const modal=document.getElementById('modal');modal.style.display='flex';
+  modal.innerHTML=`<div class="confirm-modal"><div class="confirm-title">NEW CALENDAR</div><div class="confirm-desc">Creates a fresh calendar with a new shareable link.</div><div class="field" style="text-align:left;margin-top:4px"><label style="font-family:'DM Mono',monospace;font-size:10px;color:#999;display:block;margin-bottom:4px;letter-spacing:.05em;text-transform:uppercase">Calendar name</label><input id="new-cal-name" style="width:100%;border:1px solid #e0e0da;border-radius:6px;padding:7px 10px;font-size:13px;font-family:'DM Sans',sans-serif;background:#fafaf8;color:#0a0a0a;outline:none" placeholder="e.g. Summer Plans, Work Team..."/></div><div class="btn-row" style="margin-top:12px"><button class="btn-close" onclick="closeModal()">CANCEL</button><button class="btn-add" onclick="createNewCal()">CREATE</button></div></div>`;
+  setTimeout(()=>{const i=document.getElementById('new-cal-name');if(i)i.focus()},50);
+}
+async function createNewCal(){
+  const nameInput=document.getElementById('new-cal-name');
+  const newName=(nameInput?nameInput.value.trim().toUpperCase():'')||'SHARED.CAL';
+  closeModal();calId=genId();calName=newName;events=[];
+  try{const u=new URL(window.location.href);u.searchParams.set('cal',calId);window.history.replaceState({},'',u.toString())}catch(e){}
+  document.getElementById('cal-id-label').textContent='ID: '+calId.toUpperCase();
+  document.getElementById('name-text').textContent=calName;
+  setStatus('SAVING...','loading');
+  try{await sb('calendars',{method:'POST',body:JSON.stringify({id:calId,name:calName})});setStatus('LIVE','ok');render();setTimeout(()=>{const modal=document.getElementById('modal');modal.style.display='flex';modal.innerHTML=`<div class="confirm-modal"><div class="confirm-title">${calName}</div><div class="confirm-desc">Calendar created. Copy the link and send it to whoever you want to share with.</div><div class="confirm-id">${buildShareUrl(calId)}</div><div class="btn-row"><button class="btn-close" onclick="closeModal()">CLOSE</button><button class="btn-add" onclick="copyLink();closeModal()">COPY LINK</button></div></div>`;},80);}
+  catch(e){setStatus('ERROR','err');}
+}
+loadCalendar();
+</script>
+</body>
+</html>
